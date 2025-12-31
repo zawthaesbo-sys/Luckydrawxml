@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GG Gaming - Phyo Zay Official</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #00f2fe; --accent: #ff007c; --success: #00ff88; --error: #ff4d4d; --bg: #030712; --card: #111827; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* Intro Screen */
+        #introScreen { position: fixed; inset: 0; background: var(--bg); z-index: 2000; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: 1s; }
+        .dev-name { font-size: 2.8rem; font-weight: 900; color: #fff; text-shadow: 0 0 20px var(--primary), 0 0 50px var(--accent); animation: glowPulse 2s infinite alternate; }
+
+        /* Telegram Join Screen */
+        #joinScreen { position: fixed; inset: 0; background: rgba(3, 7, 18, 0.98); z-index: 1500; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; }
+        .join-box { background: var(--card); padding: 30px; border-radius: 30px; border: 2px solid var(--primary); box-shadow: 0 0 30px rgba(0, 242, 254, 0.2); max-width: 320px; }
+        .tg-icon { font-size: 4rem; color: #24A1DE; margin-bottom: 20px; }
+        
+        @keyframes glowPulse { from { transform: scale(0.9); opacity: 0.8; } to { transform: scale(1.1); opacity: 1; } }
+
+        /* UI Elements */
+        #uiMsg { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 1000; width: 80%; max-width: 300px; padding: 12px; border-radius: 15px; text-align: center; font-weight: bold; display: none; }
+        .content { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; margin-bottom: 80px; opacity: 0; transition: 1s; }
+        .card { background: var(--card); padding: 25px; border-radius: 35px; box-shadow: 0 0 30px rgba(0, 242, 254, 0.15); width: 100%; max-width: 360px; text-align: center; border: 1px solid rgba(0, 242, 254, 0.3); backdrop-filter: blur(15px); }
+
+        .coin-header { background: rgba(0,255,136,0.1); padding: 10px 20px; border-radius: 50px; border: 1px solid var(--success); display: inline-flex; align-items: center; gap: 10px; margin-bottom: 15px; font-weight: bold; }
+        .draw-container { background: rgba(0, 0, 0, 0.7); padding: 25px; border-radius: 30px; border: 3px solid var(--primary); margin: 15px 0; min-height: 200px; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; }
+        .spinning { animation: borderGlow 0.5s infinite alternate; }
+        @keyframes borderGlow { from { border-color: var(--primary); box-shadow: 0 0 10px var(--primary); } to { border-color: var(--accent); box-shadow: 0 0 30px var(--accent); } }
+        #gameRes { font-size: 4.5rem; font-weight: 900; color: var(--primary); text-shadow: 0 0 20px var(--primary); margin: 0; }
+        #funnyText { font-size: 1.1rem; color: var(--success); font-weight: 800; margin-top: 15px; min-height: 2em; line-height: 1.4; }
+
+        /* Store */
+        .store-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 15px 0; max-height: 250px; overflow-y: auto; }
+        .coin-option { background: rgba(255, 255, 255, 0.05); border: 2px solid rgba(255, 255, 255, 0.1); padding: 15px; border-radius: 20px; cursor: pointer; transition: 0.3s; position: relative; display: flex; flex-direction: column; align-items: center; }
+        .coin-option.selected { border-color: var(--primary); background: rgba(0, 242, 254, 0.1); transform: translateY(-3px); }
+
+        .btn-glow { width: 100%; padding: 16px; border: none; border-radius: 20px; cursor: pointer; font-weight: 900; background: linear-gradient(135deg, var(--accent), #7c3aed); color: white; transition: 0.3s; margin-top: 10px; }
+        .btn-admin { background: linear-gradient(135deg, #24A1DE, #1c84b5); margin-top: 10px; border: 1px solid rgba(255,255,255,0.2); }
+        .btn-auto { flex: 1; padding: 18px; border: none; border-radius: 20px; cursor: pointer; font-weight: bold; background: #374151; color: white; }
+        .btn-auto.active { background: var(--success); color: #000; }
+
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: rgba(17, 24, 39, 0.95); display: flex; padding: 15px 0; border-top: 1px solid rgba(255,255,255,0.1); }
+        .nav-link { flex: 1; text-align: center; color: #6b7280; font-size: 0.75rem; cursor: pointer; }
+        .nav-link.active { color: var(--primary); }
+        
+        .page { display: none; } .page.active { display: block; }
+        input { width: 100%; padding: 15px; margin: 10px 0; border-radius: 15px; border: 1px solid var(--primary); background: #000; color: #fff; text-align: center; box-sizing: border-box; }
+    </style>
+</head>
+<body onload="runIntro()">
+
+    <audio id="soundClick" src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3"></audio>
+    <audio id="soundSpin" src="https://assets.mixkit.co/active_storage/sfx/2045/2045-preview.mp3" loop></audio>
+    <audio id="soundWin" src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3"></audio>
+    <audio id="soundJackpot" src="https://assets.mixkit.co/active_storage/sfx/2017/2017-preview.mp3"></audio>
+    <audio id="soundError" src="https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3"></audio>
+
+    <div id="introScreen">
+        <div style="font-size: 0.8rem; color: var(--primary); letter-spacing: 5px; margin-bottom: 10px;">DEVELOPED BY</div>
+        <div class="dev-name">PHYO ZAY</div>
+    </div>
+
+    <div id="joinScreen">
+        <div class="join-box">
+            <i class="fab fa-telegram tg-icon"></i>
+            <h2 style="margin: 0 0 10px 0;">Channel Join ပါ</h2>
+            <p style="font-size: 0.85rem; color: #9ca3af; margin-bottom: 20px;">
+                ဆက်လက်ကစားရန် ကျွန်ုပ်တို့၏ Telegram Channel ကို အရင် Join ပေးပါ။
+            </p>
+            <a href="https://t.me/luckydrawgamepz" target="_blank" style="text-decoration: none;">
+                <button class="btn-glow" style="background: #24A1DE;" onclick="markJoined()">JOIN CHANNEL</button>
+            </a>
+            <button class="btn-glow" style="background: #374151;" onclick="checkMembership()">JOIN ပြီးပါပြီ</button>
+        </div>
+    </div>
+
+    <div id="uiMsg"></div>
+
+    <div class="content" id="mainContent">
+        <div id="gamePage" class="page active card">
+            <div class="coin-header"><i class="fas fa-coins" style="color:#ffd700"></i> <span id="coinCount">1,000</span></div>
+            <div class="draw-container" id="drawBox">
+                <div style="position: absolute; top: 15px; font-size: 0.7rem; color: #4b5563;">PLAYS: <span id="drawCount">0</span></div>
+                <p id="gameRes">0</p>
+                <div id="funnyText">SPIN & WIN 🎰</div>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button class="btn-glow" id="spinBtn" onclick="playGame()" style="flex:2; margin-top:0;">SPIN (50)</button>
+                <button class="btn-auto" id="autoBtn" onclick="toggleAuto()">AUTO</button>
+            </div>
+        </div>
+
+        <div id="topupPage" class="page card">
+            <h2 style="color:var(--primary); margin: 0 0 5px 0;">COIN STORE</h2>
+            <div id="step1">
+                <div class="store-grid">
+                    <div class="coin-option" onclick="selectAmt(this, 1000)"><i class="fas fa-coins"></i><b>1,000</b></div>
+                    <div class="coin-option" onclick="selectAmt(this, 5000)"><i class="fas fa-coins"></i><b>5,000</b></div>
+                    <div class="coin-option" onclick="selectAmt(this, 10000)"><i class="fas fa-coins"></i><b>10,000</b></div>
+                    <div class="coin-option" onclick="selectAmt(this, 30000)"><i class="fas fa-coins"></i><b>30,000</b></div>
+                    <div class="coin-option" onclick="selectAmt(this, 50000)"><i class="fas fa-coins"></i><b>50,000</b></div>
+                    <div class="coin-option" onclick="selectAmt(this, 100000)"><i class="fas fa-coins"></i><b>100,000</b></div>
+                </div>
+                <button class="btn-glow" onclick="requestKey()">KEY ဝယ်မည်</button>
+                <a href="https://t.me/Advancekophyo" target="_blank" style="text-decoration: none;">
+                    <button class="btn-glow btn-admin"><i class="fab fa-telegram-plane"></i> ADMIN ဆက်သွယ်ရန်</button>
+                </a>
+            </div>
+            <div id="step2" style="display:none;">
+                <input type="number" id="inputKey" placeholder="Admin ဆီက Key ကိုရိုက်ထည့်ပါ">
+                <button class="btn-glow" onclick="verifyKey()">COIN ဖြည့်မည်</button>
+                <p onclick="backToStep1()" style="cursor: pointer; color: #6b7280; font-size: 0.8rem; margin-top: 10px;">ပြန်ထွက်မည်</p>
+            </div>
+        </div>
+
+        <div id="profilePage" class="page card">
+             <div style="font-size: 4rem; color: var(--accent); margin-bottom: 10px;"><i class="fas fa-crown"></i></div>
+             <p>PLAYER ID: <b id="dispID" style="color:var(--primary)"></b></p>
+             <p>STATUS: <b style="color:var(--success)">VIP PLAYER</b></p>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-link active" id="nav-game" onclick="switchTab('game')"><i class="fas fa-gamepad"></i><br>Play</div>
+        <div class="nav-link" id="nav-topup" onclick="switchTab('topup')"><i class="fas fa-store"></i><br>Store</div>
+        <div class="nav-link" id="nav-profile" onclick="switchTab('profile')"><i class="fas fa-user"></i><br>Profile</div>
+    </div>
+
+    <script>
+        const BOT_TOKEN = '8057918128:AAF1DLi7FWHA7Bbg2ACNCp5505-7TwRrHvg';
+        const CHAT_ID = '8108850259';
+
+        let user = {
+            coins: 1000, draws: 0,
+            id: Math.floor(10000000 + Math.random() * 90000000),
+            selectedAmt: 0, activeKey: null, isAuto: false, hasJoined: false
+        };
+
+        const funnyWords = [
+            "အပျိုကြီးရဲ့ အသည်း 💖", "ဘီလျံနာ Phyo Zay 👑", "ကံအရမ်းကောင်း 🔥", "ဂွေးမဲစုတ် 😂", 
+            "ကံပွင့်နေပြီ ✨", "ဒိတ်လုပ်ဖို့ရပြီ 👩‍❤️‍👨", "ကိုဖျိုးဇေရဲ့တပည့် 🦾", "စော်ကြည်ဘဲကြီး 🕺",
+            "လက်ဖက်ရည်ဖိုးရပြီ ☕", "သူဌေးကြီး Phyo Zay ဆီက လက်ဆောင် 🎁", "မင်းက Legend ပဲ 🏆",
+            "ဘောစိကြီး ဖြစ်တော့မယ် 💸", "နားရင်းတစ်ချက် အပိတ် 💥", "ဘာတေဖြစ်နေတာလဲ 😱"
+        ];
+
+        const playSnd = (id) => { const s = document.getElementById(id); s.currentTime = 0; s.play().catch(()=>{}); };
+
+        function runIntro() {
+            setTimeout(() => {
+                document.getElementById('introScreen').style.opacity = '0';
+                setTimeout(() => { 
+                    document.getElementById('introScreen').style.display = 'none';
+                    document.getElementById('joinScreen').style.display = 'flex';
+                }, 1000);
+            }, 3000);
+            updateUI();
+        }
+
+        function markJoined() { user.hasJoined = true; }
+        function checkMembership() {
+            if(user.hasJoined) {
+                document.getElementById('joinScreen').style.display = 'none';
+                document.getElementById('mainContent').style.opacity = '1';
+                showMsg("ကစားလို့ရပါပြီ!", "success");
+            } else {
+                playSnd('soundError');
+                showMsg("Channel အရင် Join ပါဦး!", "error");
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('coinCount').innerText = user.coins.toLocaleString();
+            document.getElementById('drawCount').innerText = user.draws;
+            document.getElementById('dispID').innerText = user.id;
+        }
+
+        function switchTab(t) {
+            playSnd('soundClick');
+            user.isAuto = false; updateAutoBtn();
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+            document.getElementById(t + 'Page').classList.add('active');
+            document.getElementById('nav-' + t).classList.add('active');
+        }
+
+        function playGame() {
+            if(user.coins < 50) { 
+                playSnd('soundError'); showMsg("Coin ကုန်နေပြီဗျ!", "error");
+                user.isAuto = false; updateAutoBtn(); return; 
+            }
+            user.coins -= 50; user.draws += 1; updateUI();
+            const btn = document.getElementById('spinBtn');
+            const res = document.getElementById('gameRes');
+            const funny = document.getElementById('funnyText');
+            const box = document.getElementById('drawBox');
+            const spinSnd = document.getElementById('soundSpin');
+
+            btn.disabled = true; box.classList.add('spinning'); spinSnd.play();
+
+            let count = 0;
+            let loop = setInterval(() => {
+                res.innerText = Math.floor(Math.random() * 999);
+                funny.innerText = "ကံစမ်းနေပြီ... 🌀";
+                if(count++ > 15) { 
+                    clearInterval(loop); spinSnd.pause(); spinSnd.currentTime = 0;
+                    box.classList.remove('spinning'); finishGame();
+                }
+            }, 70);
+
+            function finishGame() {
+                let win = 0; let rand = Math.random();
+                if (user.draws % 10 === 0 || rand < 0.1) { win = 1000; playSnd('soundJackpot'); }
+                else if (rand < 0.35) { win = 200; playSnd('soundWin'); }
+                else { win = 20; playSnd('soundClick'); }
+                
+                res.innerText = win;
+                funny.innerText = funnyWords[Math.floor(Math.random() * funnyWords.length)];
+                user.coins += win; updateUI();
+                btn.disabled = false;
+                if(user.isAuto) setTimeout(() => { if(user.isAuto) playGame(); }, 1200);
+            }
+        }
+
+        function toggleAuto() { playSnd('soundClick'); user.isAuto = !user.isAuto; updateAutoBtn(); if(user.isAuto) playGame(); }
+        function updateAutoBtn() {
+            const btn = document.getElementById('autoBtn');
+            btn.className = user.isAuto ? "btn-auto active" : "btn-auto";
+            btn.innerText = user.isAuto ? "STOP" : "AUTO";
+        }
+
+        function selectAmt(el, a) {
+            playSnd('soundClick');
+            document.querySelectorAll('.coin-option').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            user.selectedAmt = a;
+        }
+
+        function requestKey() {
+            if(user.selectedAmt === 0) { showMsg("ပမာဏ အရင်ရွေးပါ", "error"); playSnd('soundError'); return; }
+            playSnd('soundClick');
+            user.activeKey = Math.floor(100000 + Math.random() * 900000).toString();
+            const msg = `💎 *NEW REQUEST*\n👤 ID: \`${user.id}\`\n💰 AMT: ${user.selectedAmt.toLocaleString()}\n🔑 KEY: \`${user.activeKey}\``;
+            fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${CHAT_ID}&text=${encodeURIComponent(msg)}&parse_mode=Markdown`);
+            document.getElementById('step1').style.display = 'none';
+            document.getElementById('step2').style.display = 'block';
+            showMsg("Key ကို Admin ထံ ပို့လိုက်ပါပြီ", "success");
+        }
+
+        function verifyKey() {
+            if(document.getElementById('inputKey').value === user.activeKey && user.activeKey !== null) {
+                playSnd('soundJackpot');
+                user.coins += user.selectedAmt;
+                user.activeKey = null; updateUI();
+                showMsg("ဖြည့်သွင်းမှု အောင်မြင်သည်!", "success");
+                backToStep1();
+            } else { playSnd('soundError'); showMsg("Key မှားယွင်းနေပါသည်!", "error"); }
+        }
+
+        function backToStep1() { document.getElementById('step1').style.display = 'block'; document.getElementById('step2').style.display = 'none'; }
+        
+        function showMsg(text, type) {
+            const el = document.getElementById('uiMsg');
+            el.innerText = text; el.style.display = 'block';
+            el.style.background = type === 'error' ? 'var(--error)' : 'var(--success)';
+            setTimeout(() => { el.style.display = 'none'; }, 2000);
+        }
+    </script>
+</body>
+</html>
